@@ -1,0 +1,5 @@
+node_modules/
+artifacts/
+source-images/
+__pycache__/
+.claude/

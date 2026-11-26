@@ -1,0 +1,11 @@
+{
+  "name": "baletica",
+  "private": true,
+  "description": "Демонстрационный сайт детской школы балета Baletica",
+  "type": "module",
+  "devDependencies": {
+    "@fontsource-variable/commissioner": "^5.3.0",
+    "@fontsource-variable/playfair-display": "^5.3.0",
+    "@phosphor-icons/core": "^2.1.1"
+  }
+}
