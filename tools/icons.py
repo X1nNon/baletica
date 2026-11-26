@@ -8,7 +8,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "node_modules", "@phosphor-icons", "core", "assets")
 ICONS = {
-    "regular": ["phone", "map-pin", "arrow-up-right", "arrow-up", "list", "x", "moon-stars", "sun"],
+    "regular": ["phone", "map-pin", "arrow-up-right", "arrow-up", "arrow-right", "list", "x", "moon-stars", "sun"],
     "fill": ["star"],
 }
 if not os.path.isdir(A):
