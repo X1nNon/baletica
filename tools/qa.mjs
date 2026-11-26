@@ -87,3 +87,4 @@ await browser.close();
 for (const r of report) console.log(JSON.stringify(r));
 const bad = report.filter((r) => r.errors.length || r.axe.length || r.broken.length || r.overflow > 0 || r.dashes || r.h1 !== 1);
 console.log(bad.length ? `\nЕсть замечания: ${bad.length} из ${report.length}` : `\nЧисто: ${report.length} из ${report.length}`);
+if (bad.length) process.exitCode = 1;

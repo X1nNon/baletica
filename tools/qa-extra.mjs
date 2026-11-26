@@ -1,42 +1,51 @@
 import assert from 'node:assert/strict';
 
+const vkChat = 'https://vk.me/baletica';
+const phone = 'tel:+79959887558';
 export default async (page, row, { width, scheme }) => {
-  if (width !== 390 && width !== 1440) return;
-
+  const hero = page.locator('.poster');
+  const book = hero.getByRole('link', { name: 'Записаться в ВК' });
+  assert.equal(await book.getAttribute('href'), vkChat);
+  assert.equal(await hero.locator('.call').getAttribute('href'), phone);
+  for (const link of [book, hero.locator('.call')]) {
+    const box = await link.boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= 860, 'First-screen contact must be visible');
+  }
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  assert.equal(await page.locator('#trial .btn').getAttribute('href'), vkChat);
+  assert.equal(await page.locator('#trial .contact-tel').getAttribute('href'), phone);
+  const groups = page.locator('.program:visible');
+  assert.equal(await groups.count(), 3);
   const age = page.getByLabel('Возраст ребёнка');
-  const tabs = page.getByRole('tab');
-  const panel = page.getByRole('tabpanel');
-  await age.selectOption('2');
-  assert.equal(await tabs.count(), 1);
-  assert.match(await panel.innerText(), /30 минут · 2 раза в неделю/);
-  await age.selectOption('3');
-  assert.deepEqual(await tabs.allTextContents().then((labels) => labels.map((label) => label.trim())), [
-    '2-3 годаBaby ballet', '3-12 летКлассический балет',
-  ]);
-  await age.selectOption('5');
-  assert.equal(await tabs.count(), 1);
-  assert.match(await panel.innerText(), /станка/);
-  await age.selectOption('7');
-  assert.equal(await tabs.count(), 2);
-  await tabs.getByText('Контемпорари', { exact: true }).click();
-  assert.match(await panel.innerText(), /постановки/);
-
-  await panel.getByRole('link', { name: 'Записаться' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Запись на пробное' });
-  assert.match(await dialog.locator('#booking-message').innerText(), /Ребенку 7 лет\. Интересует контемпорари\./);
-  assert.equal(await dialog.getByRole('link', { name: 'Открыть ВКонтакте' }).getAttribute('href'), 'https://vk.ru/baletica');
-  await dialog.getByRole('button', { name: 'Скопировать текст' }).click();
-  await page.waitForFunction(() => document.querySelector('.copy-feedback').textContent.length > 0);
-  await page.keyboard.press('Escape');
-  assert.equal(await dialog.isVisible(), false);
-  assert.match(await page.getByRole('link', { name: 'Построить маршрут' }).getAttribute('href'), /70000001076579806$/);
-
-  const theme = page.getByRole('button', { name: 'Тёмная тема' });
-  const opposite = scheme === 'dark' ? 'light' : 'dark';
-  await theme.click();
-  assert.equal(await page.locator('html').getAttribute('data-theme'), opposite);
-  await page.reload();
-  assert.equal(await page.locator('html').getAttribute('data-theme'), opposite);
-  await theme.click();
-  row.programsAndBooking = true;
+  for (const [value, titles] of [
+    ['2', ['Baby ballet']], ['3', ['Baby ballet', 'Классический балет']],
+    ['6', ['Классический балет']], ['7', ['Классический балет', 'Контемпорари']],
+    ['12', ['Классический балет', 'Контемпорари']],
+  ]) {
+    await age.selectOption(value);
+    assert.deepEqual(await groups.locator('h3').allTextContents(), titles);
+  }
+  await age.selectOption('');
+  for (const block of await groups.all()) {
+    const link = new URL(await block.getByRole('link').getAttribute('href'));
+    assert.equal(link.origin + link.pathname, 'https://wa.me/79959887558');
+    assert.ok(link.searchParams.get('text').toLowerCase().includes((await block.locator('h3').innerText()).toLowerCase()));
+  }
+  assert.match(await page.locator('.tariff-list').innerText(), /Бесплатно[\s\S]+5 100 ₽[\s\S]+8 ч/);
+  await page.locator('summary').focus();
+  assert.equal(await page.locator('.extra-list').isVisible(), true);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.extra-list').isVisible(), false);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.extra-list').isVisible(), true);
+  assert.match(await page.locator('.extra-list').innerText(), /600 ₽/);
+  assert.match(await page.getByRole('link', {name:'Маршрут в 2ГИС'}).getAttribute('href'), /70000001076579806$/);
+  if (width === 390 || width === 1440) {
+    const theme = page.getByRole('button', {name: 'Тёмная тема'});
+    await theme.click();
+    await page.reload();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), scheme === 'dark' ? 'light' : 'dark');
+    await theme.click();
+  }
+  row.contactsGroupsAndPrices = true;
 };
